@@ -151,6 +151,131 @@
       display: none;
     }
 
+    /* ---------- Kotak berisi beberapa foto (data-af-lain, diatur dashboard) ---------- */
+    .photo .slide {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      background-size: cover;
+      background-position: center;
+      opacity: 0;
+      transition: opacity 1s ease;
+    }
+
+    .photo .slide.on {
+      opacity: 1;
+    }
+
+    .photo.multi {
+      cursor: zoom-in;
+    }
+
+    .photo .dots {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      left: auto;
+      bottom: auto;
+      width: auto;
+      z-index: 3;
+      display: flex;
+      gap: 5px;
+      padding: 6px 8px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, .4);
+      pointer-events: none;
+    }
+
+    .photo .dots i {
+      width: 6px;
+      height: 6px;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, .55);
+      transition: width .3s, background .3s;
+    }
+
+    .photo .dots i.on {
+      width: 16px;
+      background: #fff;
+    }
+
+    .af-lb {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, .92);
+      padding: 56px 12px 64px;
+    }
+
+    .af-lb img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: 8px;
+    }
+
+    .af-lb p {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: 18px;
+      margin: 0;
+      color: #fff;
+      text-align: center;
+      font-size: 14px;
+    }
+
+    .af-lb button {
+      position: absolute;
+      width: 46px;
+      height: 46px;
+      border: 0;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, .14);
+      color: #fff;
+      font-size: 26px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .af-lb .x {
+      top: 12px;
+      right: 12px;
+    }
+
+    .af-lb .kiri {
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+
+    .af-lb .kanan {
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+
+    @media (max-width: 680px) {
+      .photo .dots {
+        top: 8px;
+        right: 8px;
+        padding: 4px 6px;
+        gap: 4px;
+      }
+
+      .photo .dots i {
+        width: 5px;
+        height: 5px;
+      }
+
+      .photo .dots i.on {
+        width: 12px;
+      }
+    }
+
     /* ---------- Tombol ---------- */
     .btn {
       display: inline-flex;
@@ -2497,7 +2622,7 @@
     </section>
 
     <!-- BERITA / KEGIATAN -->
-    <section class="bg-soft" id="berita" data-af-bagian="Kegiatan &amp; Informasi" data-af-label-t="Judul berita"
+    <section class="bg-soft" id="berita" data-af-bagian="Kegiatan &amp; Informasi" data-af-multi="8" data-af-label-t="Judul berita"
       data-af-label-k="Isi singkat" data-af-label-k2="Tanggal"
       data-af-catatan="Jika feed Instagram aktif, kartu ini diganti otomatis oleh postingan Instagram.">
       <div class="container">
@@ -2558,7 +2683,7 @@
     </section>
 
     <!-- FASILITAS -->
-    <section id="fasilitas" data-af-bagian="Fasilitas" data-af-label-t="Nama fasilitas">
+    <section id="fasilitas" data-af-bagian="Fasilitas" data-af-multi="8" data-af-label-t="Nama fasilitas">
       <div class="container">
         <div class="sec-head reveal">
           <h2>Fasilitas</h2>
@@ -2983,6 +3108,123 @@
           })
           .catch(function () { /* gagal memuat → kartu cadangan tetap tampil */ });
       })();
+    })();
+  </script>
+  <script>
+    /* ---------- Kotak berisi beberapa foto ----------
+       kotak .photo (penanda data-af, foto utama di --img) + atribut data-af-lain berisi foto/b.webp|foto/c.webp
+       Foto tambahan diatur dari dashboard; di sini ditampilkan bergantian,
+       dan semuanya bisa dilihat saat kotak diketuk. */
+    (function () {
+      function urlDari(el) {
+        var m = (el.getAttribute('style') || '').match(/--img\s*:\s*url\(\s*(['"]?)([^'")]+)\1\s*\)/);
+        return m ? m[2] : null;
+      }
+      var kotak = [];
+      document.querySelectorAll('.photo[data-af-lain]').forEach(function (ph) {
+        var utama = urlDari(ph);
+        var lain = ph.getAttribute('data-af-lain').split('|').map(function (s) { return s.trim(); }).filter(Boolean);
+        if (!utama || !lain.length) return;
+        var judulEl = ph.querySelector('[data-af-t]') || (ph.closest('article') || ph).querySelector('[data-af-t]');
+        var k = { ph: ph, foto: [utama].concat(lain), slide: [null], dots: null, i: 0, tampak: false, judul: judulEl ? judulEl.textContent.trim() : '' };
+        ph.classList.add('multi');
+        ph.setAttribute('role', 'button');
+        ph.setAttribute('tabindex', '0');
+        ph.setAttribute('aria-label', 'Lihat ' + k.foto.length + ' foto' + (k.judul ? ': ' + k.judul : ''));
+        lain.forEach(function (src) {
+          var s = document.createElement('span');
+          s.className = 'slide';
+          s.setAttribute('aria-hidden', 'true');
+          s.dataset.src = src;
+          ph.insertBefore(s, ph.firstChild);
+          k.slide.push(s);
+        });
+        var dots = document.createElement('span');
+        dots.className = 'dots';
+        dots.setAttribute('aria-hidden', 'true');
+        k.foto.forEach(function (_, i) { var d = document.createElement('i'); if (!i) d.className = 'on'; dots.appendChild(d); });
+        ph.appendChild(dots);
+        k.dots = dots.children;
+        ph.addEventListener('click', function (e) { if (!e.target.closest('a')) buka(k, k.i); });
+        ph.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); buka(k, k.i); } });
+        kotak.push(k);
+      });
+      if (!kotak.length) return;
+
+      function tampil(k, ke) {
+        var s = k.slide[ke];
+        if (s && !s.style.backgroundImage) s.style.backgroundImage = 'url("' + s.dataset.src.replace(/"/g, '%22') + '")';
+        if (k.slide[k.i]) k.slide[k.i].classList.remove('on');
+        k.dots[k.i].classList.remove('on');
+        k.i = ke;
+        if (s) s.classList.add('on');
+        k.dots[k.i].classList.add('on');
+      }
+      var diam = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!diam) {
+        if ('IntersectionObserver' in window) {
+          var lihat = new IntersectionObserver(function (entries) {
+            entries.forEach(function (en) { kotak.forEach(function (k) { if (k.ph === en.target) k.tampak = en.isIntersecting; }); });
+          });
+          kotak.forEach(function (k) { lihat.observe(k.ph); });
+        } else kotak.forEach(function (k) { k.tampak = true; });
+        var giliran = 0;
+        setInterval(function () {
+          if (document.hidden || lb) return;
+          giliran++;
+          kotak.forEach(function (k, n) {
+            /* tiap kotak berganti bergiliran, tidak serentak */
+            if (k.tampak && (giliran + n) % 2 === 0 && !k.ph.matches(':hover')) tampil(k, (k.i + 1) % k.foto.length);
+          });
+        }, 2600);
+      }
+
+      /* lightbox: semua foto dalam satu kotak */
+      var lb = null;
+      function buka(k, i) {
+        tutup();
+        lb = document.createElement('div');
+        lb.className = 'af-lb';
+        lb.setAttribute('role', 'dialog');
+        lb.setAttribute('aria-modal', 'true');
+        lb.innerHTML = '<img alt=""><p></p><button class="x" aria-label="Tutup">×</button>' +
+          '<button class="kiri" aria-label="Foto sebelumnya">‹</button><button class="kanan" aria-label="Foto berikutnya">›</button>';
+        var img = lb.querySelector('img'), cap = lb.querySelector('p');
+        function ke(j) {
+          i = (j + k.foto.length) % k.foto.length;
+          img.src = k.foto[i];
+          img.alt = k.judul;
+          cap.textContent = (k.judul ? k.judul + '  ·  ' : '') + (i + 1) + '/' + k.foto.length;
+        }
+        lb.querySelector('.x').onclick = tutup;
+        lb.querySelector('.kiri').onclick = function (e) { e.stopPropagation(); ke(i - 1); };
+        lb.querySelector('.kanan').onclick = function (e) { e.stopPropagation(); ke(i + 1); };
+        lb.addEventListener('click', function (e) { if (e.target === lb) tutup(); });
+        var x0 = null;
+        lb.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+        lb.addEventListener('touchend', function (e) {
+          if (x0 == null) return;
+          var dx = e.changedTouches[0].clientX - x0; x0 = null;
+          if (Math.abs(dx) > 40) ke(dx < 0 ? i + 1 : i - 1);
+        });
+        lb._kunci = function (e) {
+          if (e.key === 'Escape') tutup();
+          else if (e.key === 'ArrowLeft') ke(i - 1);
+          else if (e.key === 'ArrowRight') ke(i + 1);
+        };
+        document.addEventListener('keydown', lb._kunci);
+        document.body.appendChild(lb);
+        document.body.style.overflow = 'hidden';
+        ke(i);
+        lb.querySelector('.x').focus();
+      }
+      function tutup() {
+        if (!lb) return;
+        document.removeEventListener('keydown', lb._kunci);
+        lb.remove();
+        lb = null;
+        document.body.style.overflow = '';
+      }
     })();
   </script>
 </body>
